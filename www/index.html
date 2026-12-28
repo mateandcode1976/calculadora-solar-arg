@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>CalcSolar AR — Calculadora de Materiales Solares</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-card: #131c31;
+      --bg-input: #0f172a;
+      --bg-soft: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #26344d;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --ok: #10b981;
+      --danger: #ef4444;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      --radius: 14px;
+      --sat: env(safe-area-inset-top, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --bg-soft: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --accent: #d97706;
+      --accent-hover: #b45309;
+      --accent-soft: rgba(217, 119, 6, 0.12);
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      overscroll-behavior-y: none;
+    }
+
+    button, .drawer-item, .brand-icon {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    header {
+      position: relative;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: calc(14px + var(--sat)) calc(16px + var(--sar)) 14px calc(16px + var(--sal));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 40px;
+      height: 40px;
+      display: block;
+    }
+
+    .brand-text h1 {
+      font-size: 1.05rem;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .menu-btn, .close-btn {
+      background: var(--bg-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 42px;
+      height: 42px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Drawer lateral derecho */
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(300px, 85vw);
+      height: 100vh;
+      height: 100dvh;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      transform: translateX(100%);
+      transition: transform 0.24s ease;
+      z-index: 101;
+      display: flex;
+      flex-direction: column;
+      padding: calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) 16px;
+      overflow-y: auto;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .drawer-header h2 {
+      font-size: 1.05rem;
+    }
+
+    .drawer-group-title {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 14px 0 6px;
+    }
+
+    .drawer-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+
+    .drawer-item:hover {
+      background: var(--bg-soft);
+    }
+
+    .drawer-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px calc(16px + var(--sar)) calc(20px + var(--sab)) calc(16px + var(--sal));
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      font-size: 1.02rem;
+      margin-bottom: 10px;
+    }
+
+    .card h3 {
+      font-size: 0.92rem;
+      margin: 14px 0 8px;
+      color: var(--accent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #0b1120;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .appliance-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .appliance-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .appliance-row {
+      display: grid;
+      grid-template-columns: auto 1.6fr 0.7fr 0.6fr 0.6fr 0.8fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .appliance-row.disabled {
+      opacity: 0.55;
+    }
+
+    .appliance-row input[type="number"] {
+      padding: 7px 8px;
+      font-size: 0.85rem;
+    }
+
+    .appliance-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .appliance-sub {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 720px) {
+      .appliance-row {
+        grid-template-columns: auto 1fr auto;
+      }
+      .appliance-row .app-inputs {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+    }
+
+    .app-inputs {
+      display: contents;
+    }
+
+    .app-summary {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .kpi {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .kpi span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi strong {
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .check-item.done span {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    .inline-add {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .inline-add {
+        flex-direction: column;
+      }
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(20px + var(--sab));
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--ok);
+      color: #042f2e;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: all 0.22s ease;
+      z-index: 200;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="40" height="40">
+          <defs>
+            <linearGradient id="hdrSunGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FBBF24" />
+              <stop offset="100%" stop-color="#F59E0B" />
+            </linearGradient>
+            <linearGradient id="hdrDropGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#34D399" />
+              <stop offset="100%" stop-color="#10B981" />
+            </linearGradient>
+          </defs>
+          <g stroke="#F59E0B" stroke-width="14" stroke-linecap="round" opacity="0.95">
+            <line x1="370" y1="256" x2="400" y2="256" />
+            <line x1="336.6" y1="336.6" x2="357.8" y2="357.8" />
+            <line x1="256" y1="370" x2="256" y2="400" />
+            <line x1="175.4" y1="336.6" x2="154.2" y2="357.8" />
+            <line x1="142" y1="256" x2="112" y2="256" />
+            <line x1="175.4" y1="175.4" x2="154.2" y2="154.2" />
+            <line x1="256" y1="142" x2="256" y2="112" />
+            <line x1="336.6" y1="175.4" x2="357.8" y2="154.2" />
+          </g>
+          <circle cx="256" cy="256" r="88" fill="url(#hdrSunGrad)" />
+          <path
+            d="M 300 222 C 346 278, 358 318, 336 346 C 316 370, 284 370, 264 346 C 242 318, 254 278, 300 222 Z"
+            fill="url(#hdrDropGrad)"
+            stroke="#0B1120"
+            stroke-width="10"
+            stroke-linejoin="round"
+          />
+          <polygon
+            points="266,190 226,252 254,252 238,304 280,238 251,238"
+            fill="#0B1120"
+            opacity="0.82"
+          />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>CalcSolar AR</h1>
+        <p id="headerSubtitle">Fotovoltaica</p>
+      </div>
+    </div>
+    <button class="menu-btn" id="openMenuBtn" aria-label="Abrir menú">☰</button>
+  </header>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="Menú lateral">
+    <div class="drawer-header">
+      <h2>Menú</h2>
+      <button class="close-btn" id="closeMenuBtn" aria-label="Cerrar menú">✕</button>
+    </div>
+
+    <div class="drawer-group-title">Secciones</div>
+    <button class="drawer-item active" data-tab="fv">⚡ Fotovoltaica</button>
+    <button class="drawer-item" data-tab="agua">💧 Bombeo / Agua</button>
+    <button class="drawer-item" data-tab="herramientas">🛠️ Herramientas</button>
+
+    <div class="drawer-group-title">Acciones</div>
+    <button class="drawer-item" id="copyBtn">📋 Copiar lista</button>
+    <button class="drawer-item" id="downloadBtn">💾 Descargar TXT</button>
+    <button class="drawer-item" id="themeBtn">🌙 Modo claro / oscuro</button>
+  </aside>
+
+  <main>
+    <!-- PESTAÑA 1: FOTOVOLTAICA -->
+    <section class="tab-panel active" id="tab-fv">
+      <div class="card">
+        <h2>⚡ Parámetros del sistema fotovoltaico</h2>
+        <div class="grid-3">
+          <label class="field">
+            Tipo de sistema
+            <select id="fvType">
+              <option value="offgrid">Off-Grid (Aislado c/ baterías)</option>
+              <option value="ongrid">On-Grid (Conectado a red)</option>
+              <option value="hibrido">Híbrido (Red + respaldo)</option>
+            </select>
+          </label>
+          <label class="field">
+            Región Argentina (HSP)
+            <select id="fvRegion">
+              <option value="5.8">NOA — Salta / Jujuy / Tucumán (5.8 HSP)</option>
+              <option value="5.5">Cuyo — Mendoza / San Juan / San Luis (5.5 HSP)</option>
+              <option value="5.0">Centro — Córdoba / La Pampa (5.0 HSP)</option>
+              <option value="4.8">Litoral — Santa Fe / Entre Ríos / Corrientes (4.8 HSP)</option>
+              <option value="4.4" selected>AMBA / Bs. As. (4.4 HSP)</option>
+              <option value="3.6">Patagonia Norte / Centro (3.6 HSP)</option>
+              <option value="2.8">Patagonia Sur / T. del Fuego (2.8 HSP)</option>
+            </select>
+          </label>
+          <label class="field">
+            Consumo diario (kWh/día)
+            <input type="number" id="fvKwhDay" min="0.1" step="0.1" value="8" />
+          </label>
+        </div>
+
+        <div class="grid-3" style="margin-top: 12px;">
+          <label class="field">
+            Potencia del panel (W)
+            <select id="fvPanelW">
+              <option value="330">330 W</option>
+              <option value="450">450 W</option>
+              <option value="550" selected>550 W</option>
+              <option value="580">580 W</option>
+              <option value="610">610 W</option>
+            </select>
+          </label>
+          <label class="field" id="batVoltWrap">
+            Tensión de banco (V)
+            <select id="fvBatVolt">
+              <option value="12">12 V</option>
+              <option value="24">24 V</option>
+              <option value="48" selected>48 V</option>
+            </select>
+          </label>
+          <label class="field" id="batTypeWrap">
+            Tecnología de batería
+            <select id="fvBatType">
+              <option value="lifepo4" selected>Litio LiFePO4 (DoD 80%)</option>
+              <option value="agm">Plomo / AGM / Gel (DoD 50%)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid-3" style="margin-top: 12px;">
+          <label class="field" id="autonomyWrap">
+            Días de autonomía
+            <input type="number" id="fvAutonomy" min="1" max="5" step="0.5" value="1" />
+          </label>
+          <label class="field">
+            Factor de pérdidas (%)
+            <input type="number" id="fvLosses" min="5" max="40" step="1" value="20" />
+          </label>
+          <label class="field">
+            Distancia paneles → tablero (m)
+            <input type="number" id="fvCableM" min="2" max="150" step="1" value="15" />
+          </label>
+        </div>
+
+        <div class="appliance-box">
+          <h3>🔌 Sumar por electrodomésticos</h3>
+          <p class="muted">Elegí un equipo del desplegable, cargá sus datos (W, cantidad y h/día) y sumalo a la lista.</p>
+
+          <div class="grid-2" style="margin-top: 10px;">
+            <label class="field">
+              Electrodoméstico del catálogo
+              <select id="appSelect"></select>
+            </label>
+            <div class="grid-3">
+              <label class="field">
+                Watts (W)
+                <input type="number" id="appW" min="1" placeholder="Ej: 150" />
+              </label>
+              <label class="field">
+                Cant.
+                <input type="number" id="appQty" min="1" placeholder="Ej: 1" />
+              </label>
+              <label class="field">
+                h/día
+                <input type="number" id="appHours" min="0.1" step="0.1" placeholder="Ej: 8" />
+              </label>
+            </div>
+          </div>
+
+          <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px;">
+            <button type="button" class="btn" id="addAppRowBtn">+ Agregar a la lista</button>
+          </div>
+
+          <div class="inline-add">
+            <input type="text" id="newCatalogName" placeholder="Nuevo equipo para sumar al desplegable (Ej: Termotanque eléctrico)" />
+            <button type="button" class="btn btn-secondary" id="addCatalogBtn">+ Crear y sumar al desplegable</button>
+          </div>
+
+          <div class="appliance-list" id="applianceList"></div>
+
+          <div class="app-summary">
+            <div>
+              <strong>Total tildados:</strong>
+              <span id="appTotalWh">0</span> Wh/día ·
+              <span id="appTotalKwh">0.00</span> kWh/día ·
+              <span id="appTotalMonth">0.0</span> kWh/mes
+            </div>
+            <button type="button" class="btn" id="applyAppKwhBtn">Usar en consumo diario</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📊 Dimensionamiento estimado</h2>
+        <div class="kpi-grid" id="fvKpis"></div>
+      </div>
+
+      <div class="card">
+        <h2>📦 Lista de materiales fotovoltaicos</h2>
+        <p class="muted">Tildá los materiales a medida que los vayas preparando o comprando.</p>
+        <ul class="check-list" id="fvMaterials"></ul>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: BOMBEO / AGUA -->
+    <section class="tab-panel" id="tab-agua">
+      <div class="card">
+        <h2>💧 Bombeo solar de agua</h2>
+        <div class="grid-3">
+          <label class="field">
+            Caudal requerido (L/día)
+            <input type="number" id="pumpLiters" min="100" step="100" value="4000" />
+          </label>
+          <label class="field">
+            Altura dinámica total (m)
+            <input type="number" id="pumpHead" min="2" max="200" step="1" value="25" />
+          </label>
+          <label class="field">
+            Horas sol pico (HSP)
+            <input type="number" id="pumpHsp" min="2" max="7" step="0.1" value="4.8" />
+          </label>
+        </div>
+        <div class="kpi-grid" id="pumpKpis" style="margin-top: 12px;"></div>
+        <ul class="check-list" id="pumpMaterials"></ul>
+      </div>
+
+      <div class="card">
+        <h2>🚿 Termotanque solar</h2>
+        <div class="grid-2">
+          <label class="field">
+            Cantidad de personas
+            <input type="number" id="heaterPeople" min="1" max="15" value="4" />
+          </label>
+          <label class="field">
+            Tipo de equipo
+            <select id="heaterType">
+              <option value="atmosferico">Atmosférico (baja presión)</option>
+              <option value="presurizado">Presurizado Heat Pipe (alta presión)</option>
+            </select>
+          </label>
+        </div>
+        <div class="kpi-grid" id="heaterKpis" style="margin-top: 12px;"></div>
+        <ul class="check-list" id="heaterMaterials"></ul>
+      </div>
+
+      <div class="card">
+        <h2>🏊 Climatizador solar de pileta e iluminación</h2>
+        <div class="grid-2">
+          <label class="field">
+            Superficie de pileta (m²)
+            <input type="number" id="poolArea" min="0" step="1" value="24" />
+          </label>
+          <label class="field">
+            Reflectores / farolas solares (cant.)
+            <input type="number" id="solarLights" min="0" step="1" value="4" />
+          </label>
+        </div>
+        <ul class="check-list" id="extraSolarMaterials"></ul>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: HERRAMIENTAS -->
+    <section class="tab-panel" id="tab-herramientas">
+      <div class="card">
+        <h2>🛠️ Checklist de herramientas e insumos</h2>
+        <p class="muted">Marcá lo que ya tenés en tu caja antes de salir a obra.</p>
+        <div id="toolsContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Listo</div>
+
+  <script>
+    const STORAGE_KEY = "calcsolar_ar_v3";
+
+    const DEFAULT_CATALOG = [
+      "Heladera c/freezer",
+      "TV LED 43\"",
+      "Iluminación LED",
+      "Router Wi-Fi",
+      "PC / Notebook",
+      "Cargadores de celular",
+      "Ventilador",
+      "Lavarropas",
+      "Bomba de agua",
+      "Aire Acond. Split Inverter",
+      "Microondas",
+      "Pava eléctrica"
+    ];
+
+    const TOOLS_DATA = {
+      "Eléctricas y medición": [
+        "Pinza amperométrica True RMS (AC/DC)",
+        "Multímetro digital (mín. 1000V DC)",
+        "Crimpadora de terminales MC4",
+        "Pelacables y crimpadora de punteras huecas",
+        "Destornilladores aislados VDE (1000V)",
+        "Buscapolo / detector de tensión sin contacto"
+      ],
+      "Montaje y estructura": [
+        "Taladro percutor / atornillador inalámbrico",
+        "Mechas para chapa, madera y hormigón",
+        "Juego de llaves combinadas y tubos (10mm / 13mm / 17mm)",
+        "Llave Allen (para clamps de aluminio)",
+        "Nivel de burbuja / láser y cinta métrica",
+        "Amoladora angular (si requiere corte de perfiles)"
+      ],
+      "Seguridad y EPP": [
+        "Arnés de seguridad + cabo de vida (trabajo en altura)",
+        "Guantes dieléctricos y de descarne",
+        "Lentes de protección UV y calzado dieléctrico",
+        "Casco con barbijo"
+      ],
+      "Insumos de sellado y fijación": [
+        "Sellador poliuretánico o silicona neutra UV",
+        "Precintos negros resistentes a rayos UV",
+        "Cinta aisladora PVC y cinta vulcanizada",
+        "Grasa conductiva / spray anticorrosivo"
+      ]
+    };
+
+    let state = {
+      theme: "dark",
+      activeTab: "fv",
+      catalog: [...DEFAULT_CATALOG],
+      appliances: [],
+      checked: {}
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state = {
+          theme: parsed.theme || "dark",
+          activeTab: parsed.activeTab || "fv",
+          catalog: Array.isArray(parsed.catalog) && parsed.catalog.length ? parsed.catalog : [...DEFAULT_CATALOG],
+          appliances: Array.isArray(parsed.appliances) ? parsed.appliances : [],
+          checked: parsed.checked || {}
+        };
+      } catch (e) {
+        console.warn("No se pudo cargar localStorage:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    const drawer = document.getElementById("drawer");
+    const backdrop = document.getElementById("drawerBackdrop");
+
+    function openDrawer() {
+      drawer.classList.add("open");
+      backdrop.classList.add("open");
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove("open");
+      backdrop.classList.remove("open");
+    }
+
+    document.getElementById("openMenuBtn").addEventListener("click", openDrawer);
+    document.getElementById("closeMenuBtn").addEventListener("click", closeDrawer);
+    backdrop.addEventListener("click", closeDrawer);
+
+    const tabNames = {
+      fv: "Fotovoltaica",
+      agua: "Bombeo / Agua",
+      herramientas: "Herramientas"
+    };
+
+    function setTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      const panel = document.getElementById("tab-" + tabId);
+      if (panel) panel.classList.add("active");
+      document.querySelectorAll(".drawer-item[data-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabId);
+      });
+      document.getElementById("headerSubtitle").textContent = tabNames[tabId] || "Fotovoltaica";
+      saveState();
+      closeDrawer();
+    }
+
+    document.querySelectorAll(".drawer-item[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => setTab(btn.dataset.tab));
+    });
+
+    function applyTheme() {
+      const isLight = state.theme === "light";
+      document.body.classList.toggle("light", isLight);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute("content", isLight ? "#ffffff" : "#0b1120");
+    }
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
+      saveState();
+      closeDrawer();
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function renderCatalog() {
+      const sel = document.getElementById("appSelect");
+      const current = sel.value;
+      sel.innerHTML = `<option value="">-- Elegir electrodoméstico --</option>` +
+        state.catalog.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("");
+      if (state.catalog.includes(current)) sel.value = current;
+    }
+
+    document.getElementById("addCatalogBtn").addEventListener("click", () => {
+      const input = document.getElementById("newCatalogName");
+      const name = input.value.trim();
+      if (!name) return showToast("Escribí el nombre del electrodoméstico");
+      if (!state.catalog.includes(name)) {
+        state.catalog.push(name);
+        saveState();
+        renderCatalog();
+      }
+      document.getElementById("appSelect").value = name;
+      input.value = "";
+      showToast("Agregado al desplegable");
+    });
+
+    document.getElementById("addAppRowBtn").addEventListener("click", () => {
+      const name = document.getElementById("appSelect").value;
+      const w = parseFloat(document.getElementById("appW").value);
+      const qty = parseFloat(document.getElementById("appQty").value);
+      const h = parseFloat(document.getElementById("appHours").value);
+
+      if (!name) return showToast("Elegí un electrodoméstico del desplegable");
+      if (!(w > 0) || !(qty > 0) || !(h > 0)) {
+        return showToast("Completá Watts, Cantidad y h/día");
+      }
+
+      state.appliances.push({
+        id: "app_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+        name,
+        w,
+        qty,
+        h,
+        enabled: true
+      });
+
+      document.getElementById("appW").value = "";
+      document.getElementById("appQty").value = "";
+      document.getElementById("appHours").value = "";
+      saveState();
+      renderAppliances();
+    });
+
+    function renderAppliances() {
+      const list = document.getElementById("applianceList");
+      if (!state.appliances.length) {
+        list.innerHTML = `<p class="muted" style="padding:6px 2px;">Todavía no agregaste equipos a la lista.</p>`;
+        updateApplianceTotals();
+        return;
+      }
+
+      list.innerHTML = state.appliances.map((item, idx) => {
+        const sub = item.enabled ? (item.w * item.qty * item.h) : 0;
+        return `
+          <div class="appliance-row ${item.enabled ? "" : "disabled"}">
+            <input type="checkbox" ${item.enabled ? "checked" : ""} data-idx="${idx}" class="app-chk" aria-label="Usar ${escapeHtml(item.name)}" />
+            <div class="appliance-name">${escapeHtml(item.name)}</div>
+            <div class="app-inputs">
+              <input type="number" min="1" value="${item.w}" data-idx="${idx}" data-field="w" title="Watts (W)" />
+              <input type="number" min="1" value="${item.qty}" data-idx="${idx}" data-field="qty" title="Cantidad" />
+              <input type="number" min="0.1" step="0.1" value="${item.h}" data-idx="${idx}" data-field="h" title="Horas por día" />
+            </div>
+            <div class="appliance-sub">${sub.toFixed(0)} Wh/d</div>
+            <button type="button" class="btn-danger" data-del="${idx}" title="Quitar">✕</button>
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll(".app-chk").forEach(chk => {
+        chk.addEventListener("change", e => {
+          const i = Number(e.target.dataset.idx);
+          state.appliances[i].enabled = e.target.checked;
+          saveState();
+          renderAppliances();
+        });
+      });
+
+      list.querySelectorAll("input[type='number']").forEach(inp => {
+        inp.addEventListener("input", e => {
+          const i = Number(e.target.dataset.idx);
+          const f = e.target.dataset.field;
+          const v = parseFloat(e.target.value);
+          state.appliances[i][f] = isNaN(v) ? 0 : v;
+          saveState();
+          updateApplianceTotals();
+          const row = e.target.closest(".appliance-row");
+          const item = state.appliances[i];
+          const subEl = row.querySelector(".appliance-sub");
+          if (subEl) subEl.textContent = (item.enabled ? item.w * item.qty * item.h : 0).toFixed(0) + " Wh/d";
+        });
+      });
+
+      list.querySelectorAll("[data-del]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          const i = Number(e.target.dataset.del);
+          state.appliances.splice(i, 1);
+          saveState();
+          renderAppliances();
+        });
+      });
+
+      updateApplianceTotals();
+    }
+
+    function updateApplianceTotals() {
+      const totalWh = state.appliances.reduce((acc, item) => {
+        return acc + (item.enabled ? (item.w * item.qty * item.h) : 0);
+      }, 0);
+      const totalKwh = totalWh / 1000;
+      document.getElementById("appTotalWh").textContent = totalWh.toFixed(0);
+      document.getElementById("appTotalKwh").textContent = totalKwh.toFixed(2);
+      document.getElementById("appTotalMonth").textContent = (totalKwh * 30).toFixed(1);
+      return totalKwh;
+    }
+
+    document.getElementById("applyAppKwhBtn").addEventListener("click", () => {
+      const kwh = updateApplianceTotals();
+      if (kwh <= 0) return showToast("Tildá al menos un equipo con consumo");
+      document.getElementById("fvKwhDay").value = kwh.toFixed(2);
+      calculateAll();
+      showToast("Consumo aplicado");
+    });
+
+    function renderCheckList(containerId, items, prefix) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = items.map((text, idx) => {
+        const key = prefix + "_" + idx;
+        const done = !!state.checked[key];
+        return `
+          <li class="check-item ${done ? "done" : ""}">
+            <input type="checkbox" ${done ? "checked" : ""} data-key="${key}" />
+            <span>${escapeHtml(text)}</span>
+          </li>
+        `;
+      }).join("");
+
+      el.querySelectorAll("input[type='checkbox']").forEach(chk => {
+        chk.addEventListener("change", e => {
+          const k = e.target.dataset.key;
+          state.checked[k] = e.target.checked;
+          e.target.closest(".check-item").classList.toggle("done", e.target.checked);
+          saveState();
+        });
+      });
+    }
+
+    function calculateAll() {
+      const type = document.getElementById("fvType").value;
+      const hsp = parseFloat(document.getElementById("fvRegion").value) || 4.4;
+      const kwhDay = parseFloat(document.getElementById("fvKwhDay").value) || 1;
+      const panelW = parseFloat(document.getElementById("fvPanelW").value) || 550;
+      const batVolt = parseFloat(document.getElementById("fvBatVolt").value) || 48;
+      const batType = document.getElementById("fvBatType").value;
+      const autonomy = parseFloat(document.getElementById("fvAutonomy").value) || 1;
+      const losses = (parseFloat(document.getElementById("fvLosses").value) || 20) / 100;
+      const cableM = parseFloat(document.getElementById("fvCableM").value) || 15;
+
+      const isBattery = type === "offgrid" || type === "hibrido";
+      document.getElementById("batVoltWrap").style.display = isBattery ? "" : "none";
+      document.getElementById("batTypeWrap").style.display = isBattery ? "" : "none";
+      document.getElementById("autonomyWrap").style.display = isBattery ? "" : "none";
+
+      const requiredKw = (kwhDay / (hsp * (1 - losses)));
+      const panelCount = Math.max(1, Math.ceil((requiredKw * 1000) / panelW));
+      const realKwp = (panelCount * panelW) / 1000;
+      const estKwhMonth = realKwp * hsp * (1 - losses) * 30;
+      const inverterKw = Math.max(1.5, Math.ceil(realKwp * 1.25 * 2) / 2);
+
+      let batKwh = 0;
+      let batAh = 0;
+      let mpptA = 0;
+      if (isBattery) {
+        const dod = batType === "lifepo4" ? 0.8 : 0.5;
+        batKwh = (kwhDay * autonomy) / dod;
+        batAh = Math.ceil((batKwh * 1000) / batVolt);
+        mpptA = Math.ceil((realKwp * 1000 / batVolt) * 1.25);
+      }
+
+      document.getElementById("fvKpis").innerHTML = `
+        <div class="kpi"><span>Paneles (${panelW} W)</span><strong>${panelCount} u.</strong></div>
+        <div class="kpi"><span>Potencia instalada</span><strong>${realKwp.toFixed(2)} kWp</strong></div>
+        <div class="kpi"><span>Generación estimada</span><strong>${estKwhMonth.toFixed(0)} kWh/mes</strong></div>
+        <div class="kpi"><span>Inversor sugerido</span><strong>${inverterKw.toFixed(1)} kW</strong></div>
+        ${isBattery ? `
+          <div class="kpi"><span>Banco baterías (${batVolt}V)</span><strong>${batAh} Ah</strong></div>
+          <div class="kpi"><span>Regulador MPPT</span><strong>${mpptA} A</strong></div>
+        ` : ""}
+      `;
+
+      const rails = Math.ceil((panelCount * 1.15) / 2);
+      const midClamps = Math.max(0, (panelCount - 1) * 2);
+      const endClamps = 4;
+      const dcCableTotal = cableM * 2;
+      const mc4Pairs = Math.max(2, Math.ceil(panelCount / 2) + 1);
+
+      const fvMats = [
+        `${panelCount} × Paneles solares monocristalinos ${panelW}W`,
+        `1 × Inversor ${type === "ongrid" ? "On-Grid" : type === "hibrido" ? "Híbrido" : "Off-Grid"} ${inverterKw.toFixed(1)} kW (${batVolt}V si lleva batería)`,
+        isBattery ? `Banco de baterías ${batType === "lifepo4" ? "Litio LiFePO4" : "AGM/Gel"} ${batVolt}V — ${batAh} Ah (${batKwh.toFixed(1)} kWh)` : null,
+        isBattery ? `1 × Regulador MPPT ${mpptA}A (si no está integrado al inversor)` : null,
+        `${rails} × Rieles de aluminio anodizado (4.2 m aprox.) + kit de fijación p/ techo`,
+        `${midClamps} × Mid-clamps + ${endClamps} × End-clamps`,
+        `${dcCableTotal} m × Cable solar fotovoltaico 6 mm² (rojo y negro)`,
+        `${mc4Pairs} × Pares de conectores MC4`,
+        `1 × Tablero DC: llave térmica DC, DPS/descargador DC y portafusibles gPV`,
+        `1 × Tablero AC: térmica, disyuntor diferencial y DPS AC`,
+        `1 × Jabalina de cobre + cable verde/amarillo 6–10 mm² para puesta a tierra`,
+        `Caño corrugado UV / bandejas y cajas estancas IP65`
+      ].filter(Boolean);
+
+      renderCheckList("fvMaterials", fvMats, "fv");
+
+      const liters = parseFloat(document.getElementById("pumpLiters").value) || 0;
+      const head = parseFloat(document.getElementById("pumpHead").value) || 0;
+      const pHsp = parseFloat(document.getElementById("pumpHsp").value) || 4.8;
+      const hydEnergyWh = (liters * head) / 367;
+      const pumpPowerW = Math.ceil((hydEnergyWh / (pHsp * 0.6)) * 1.2);
+      const pumpPanels = Math.max(1, Math.ceil(pumpPowerW / 550));
+
+      document.getElementById("pumpKpis").innerHTML = `
+        <div class="kpi"><span>Energía hidráulica</span><strong>${hydEnergyWh.toFixed(0)} Wh/día</strong></div>
+        <div class="kpi"><span>Potencia solar sug.</span><strong>${pumpPowerW} Wp</strong></div>
+        <div class="kpi"><span>Paneles (550 W)</span><strong>${pumpPanels} u.</strong></div>
+      `;
+
+      renderCheckList("pumpMaterials", [
+        `1 × Bomba solar sumergible / superficie (caudal ≥ ${Math.ceil(liters / pHsp)} L/h a ${head} m)`,
+        `1 × Controlador MPPT para bombeo solar con sensores de pozo y tanque`,
+        `${pumpPanels} × Paneles solares 550W + estructura`,
+        `Cable sumergible tetrapolar / solar y boya eléctrica para tanque`
+      ], "pump");
+
+      const people = parseInt(document.getElementById("heaterPeople").value, 10) || 1;
+      const hType = document.getElementById("heaterType").value;
+      const reqLiters = people * 50;
+      const tankCap = reqLiters <= 150 ? 150 : reqLiters <= 200 ? 200 : reqLiters <= 250 ? 250 : 300;
+      const tubes = tankCap <= 150 ? 15 : tankCap <= 200 ? 20 : tankCap <= 250 ? 24 : 30;
+
+      document.getElementById("heaterKpis").innerHTML = `
+        <div class="kpi"><span>Capacidad sugerida</span><strong>${tankCap} L</strong></div>
+        <div class="kpi"><span>Tubos de vacío</span><strong>${tubes} tubos</strong></div>
+      `;
+
+      renderCheckList("heaterMaterials", [
+        `1 × Termotanque solar ${hType === "presurizado" ? "Presurizado Heat Pipe" : "Atmosférico"} ${tankCap} L (${tubes} tubos)`,
+        `1 × Válvula mezcladora termostática (anticondensación/antiescaldaduras)`,
+        `1 × Resistencia eléctrica de apoyo (1.5 kW) c/ termostato opcional`,
+        `Cañería termofusión UV / aislación para intemperie y barra de magnesio`
+      ], "heater");
+
+      const poolArea = parseFloat(document.getElementById("poolArea").value) || 0;
+      const lights = parseInt(document.getElementById("solarLights").value, 10) || 0;
+      const collectorM2 = Math.ceil(poolArea * 0.8);
+      const extraMats = [];
+      if (poolArea > 0) {
+        extraMats.push(`${collectorM2} m² de colectores solares térmicos para pileta + válvula de 3 vías / bypass`);
+        extraMats.push(`1 × Controlador diferencial de temperatura con 2 sensores`);
+      }
+      if (lights > 0) {
+        extraMats.push(`${lights} × Reflectores / luminarias solares LED con panel y batería integrada + soporte`);
+      }
+      if (!extraMats.length) {
+        extraMats.push("Ingresá superficie de pileta o cantidad de luminarias para calcular.");
+      }
+      renderCheckList("extraSolarMaterials", extraMats, "extra");
+    }
+
+    function renderTools() {
+      const container = document.getElementById("toolsContainer");
+      container.innerHTML = Object.entries(TOOLS_DATA).map(([cat], ci) => `
+        <h3>${escapeHtml(cat)}</h3>
+        <ul class="check-list" id="tool_cat_${ci}"></ul>
+      `).join("");
+
+      Object.entries(TOOLS_DATA).forEach(([cat, items], ci) => {
+        renderCheckList("tool_cat_" + ci, items, "tool_" + ci);
+      });
+    }
+
+    function buildExportText() {
+      const lines = ["=== CALCSOLAR AR — LISTA DE MATERIALES ===", ""];
+      document.querySelectorAll(".card").forEach(card => {
+        const title = card.querySelector("h2");
+        if (title) lines.push(title.textContent.trim().toUpperCase());
+        card.querySelectorAll(".check-item").forEach(li => {
+          const mark = li.querySelector("input").checked ? "[x]" : "[ ]";
+          lines.push(`${mark} ${li.querySelector("span").textContent.trim()}`);
+        });
+        lines.push("");
+      });
+      return lines.join("\n");
+    }
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const text = buildExportText();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Lista copiada al portapapeles");
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Lista copiada");
+      }
+      closeDrawer();
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const text = buildExportText();
+      try {
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "materiales_solares_calcsolar.txt";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Archivo .TXT descargado");
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("WebView sin descarga: lista copiada");
+      }
+      closeDrawer();
+    });
+
+    function bindCalculations() {
+      const ids = [
+        "fvType", "fvRegion", "fvKwhDay", "fvPanelW", "fvBatVolt", "fvBatType",
+        "fvAutonomy", "fvLosses", "fvCableM",
+        "pumpLiters", "pumpHead", "pumpHsp",
+        "heaterPeople", "heaterType",
+        "poolArea", "solarLights"
+      ];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener("input", calculateAll);
+          el.addEventListener("change", calculateAll);
+        }
+      });
+    }
+
+    function init() {
+      loadState();
+      applyTheme();
+      renderCatalog();
+      renderAppliances();
+      renderTools();
+      calculateAll();
+      bindCalculations();
+      setTab(state.activeTab || "fv");
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") saveState();
+    });
+    window.addEventListener("pagehide", saveState);
+    document.addEventListener("backbutton", (e) => {
+      if (drawer.classList.contains("open")) {
+        e.preventDefault();
+        closeDrawer();
+      }
+    }, false);
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
