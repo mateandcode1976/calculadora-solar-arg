@@ -49,7 +49,7 @@ jobs:
           cp -f /tmp/logo.png assets/logo.png
           cp -f /tmp/logo.png assets/icon.png
           cp -f /tmp/logo.png assets/icon-only.png
-          convert -size 2732x2732 xc:"#0d1117" \( /tmp/logo.png -resize 2459x2459 \) -gravity center -composite /tmp/splash.png
+          convert -size 2732x2732 xc:"#0d1117" \( /tmp/logo.png -resize 1639x1639 \) -gravity center -composite /tmp/splash.png
           cp -f /tmp/splash.png assets/splash.png
           npx @capacitor/assets generate --android
 
@@ -58,8 +58,9 @@ jobs:
           set -e
           for d in android/app/src/main/res/drawable-*; do
             if [ -d "$d" ]; then
+              rm -f "$d/splash.jpg"
+              rm -f "$d/splash.png"
               cp -f /tmp/splash.png "$d/splash.png"
-              cp -f /tmp/splash.png "$d/splash.jpg" || true
             fi
           done
           echo "Splash aplicado a todas las densidades"
